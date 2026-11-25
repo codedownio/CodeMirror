@@ -59,14 +59,16 @@ export function visibleLines(display, doc, viewport) {
   top = Math.floor(top - paddingTop(display))
   let bottom = viewport && viewport.bottom != null ? viewport.bottom : top + display.wrapper.clientHeight
 
-  let from = lineAtHeight(doc, top), to = lineAtHeight(doc, bottom)
+  // The line holding the bottom pixel is partly visible, so the exclusive end is the line after it
+  let end = doc.first + doc.size
+  let from = lineAtHeight(doc, top), to = Math.min(lineAtHeight(doc, bottom) + 1, end)
   // Ensure is a {from: {line, ch}, to: {line, ch}} object, and
   // forces those lines into the viewport (if possible).
   if (viewport && viewport.ensure) {
     let ensureFrom = viewport.ensure.from.line, ensureTo = viewport.ensure.to.line
     if (ensureFrom < from) {
       from = ensureFrom
-      to = lineAtHeight(doc, heightAtLine(getLine(doc, ensureFrom)) + display.wrapper.clientHeight)
+      to = Math.min(lineAtHeight(doc, heightAtLine(getLine(doc, ensureFrom)) + display.wrapper.clientHeight) + 1, end)
     } else if (Math.min(ensureTo, doc.lastLine()) >= to) {
       from = lineAtHeight(doc, heightAtLine(getLine(doc, ensureTo)) - display.wrapper.clientHeight)
       to = ensureTo
