@@ -1,0 +1,132 @@
+<!doctype html>
+
+<title>CodeMirror: Lean 4 mode</title>
+<meta charset="utf-8"/>
+<link rel=stylesheet href="../../doc/docs.css">
+
+<link rel="stylesheet" href="../../lib/codemirror.css">
+<script src="../../lib/codemirror.js"></script>
+<script src="../../addon/edit/matchbrackets.js"></script>
+<script src="lean4.js"></script>
+<style>.CodeMirror {border-top: 1px solid black; border-bottom: 1px solid black;}</style>
+<div id=nav>
+  <a href="https://codemirror.net"><h1>CodeMirror</h1><img id=logo src="../../doc/logo.png"></a>
+
+  <ul>
+    <li><a href="../../index.html">Home</a>
+    <li><a href="../../doc/manual.html">Manual</a>
+    <li><a href="https://github.com/codemirror/codemirror">Code</a>
+  </ul>
+  <ul>
+    <li><a href="../index.html">Language modes</a>
+    <li><a class=active href="#">Lean 4</a>
+  </ul>
+</div>
+
+<article>
+<h2>Lean 4 mode</h2>
+<form><textarea id="code" name="code">
+import Mathlib.Data.List.Basic
+
+/-- Block comments in Lean /- nest -/, so this is all one comment. -/
+namespace Demo
+
+universe u
+variable {α : Type u}
+
+structure Point (α : Type u) where
+  x : α
+  y : α
+  deriving Repr, BEq
+
+def Point.swap (p : Point α) : Point α :=
+  { x := p.y, y := p.x }
+
+inductive Tree (α : Type u) where
+  | leaf
+  | node (l : Tree α) (a : α) (r : Tree α)
+
+def Tree.size : Tree α → Nat
+  | .leaf => 0
+  | .node l _ r => l.size + 1 + r.size
+
+theorem size_leaf : (Tree.leaf : Tree α).size = 0 := rfl
+
+@[simp] theorem swap_swap (p : Point α) : p.swap.swap = p := by
+  cases p; rfl
+
+-- Unicode notation, subscripts and anonymous constructors
+notation "⟪" x ", " y "⟫" => Point.mk x y
+
+example : ∀ n₀ : Nat, n₀ + 0 = n₀ := fun n₀ => by simp
+
+example (a b : Nat) (h : a = b) : a + 0 = b := by
+  calc a + 0 = a := by simp
+    _ = b := h
+
+example (p : Prop) (h : p) : p := ‹p›
+
+-- Macros, name literals and raw strings
+macro_rules | `(tactic| trivial) => `(tactic| rfl)
+
+#eval (`Nat.add, r"no \escapes here", #[1, 2, 3])
+
+def sum (xs : List Nat) : Nat :=
+  xs.foldl (· + ·) 0
+
+def classify (n : Nat) : String :=
+  if n == 0 then "zero"
+  else if n % 2 == 0 then "even"
+  else "odd"
+
+def main : IO Unit := do
+  let mut total := 0
+  for i in [0:10] do
+    total := total + i
+  IO.println s!"total = {total}"
+  IO.println (classify total)
+  try
+    IO.println (repr ⟪1, 2⟫)
+  catch e =>
+    IO.eprintln e.toString
+
+nonrec partial def countdown (n : Nat) : IO Unit := do
+  let mut i := 0
+  repeat
+    i := i + 1
+  until i ≥ n
+  while i > 0 do
+    i := i - 1
+  println! "done, i = {i}"
+
+-- Lexing corner cases: digit separators are allowed inside any run of digits, raw strings
+-- take no escapes, a trailing backslash opens a string gap, and identifiers may be quoted
+-- with «» or built out of primes, subscripts and letterlike symbols
+def separators := (1_000_000, 0xff_ff, 0b1010_1010, 1.5e-3)
+def characters := ('a', '\n', '\u00e9')
+def rawString := r#"a "quoted" \path, # and all"#
+def gap := "one long line \
+            continued after a string gap"
+def «a quoted name» : Nat := 0
+def ε' (x₁ : Nat) : Nat := x₁ + 1
+abbrev 𝒜 := Type
+
+#eval (some 3) matches .some _
+
+example : 1 + 1 = 2 := by refine ?_; rfl
+#eval main
+#check @Tree.size
+
+end Demo
+</textarea></form>
+
+    <script>
+      var editor = CodeMirror.fromTextArea(document.getElementById("code"), {
+        mode: "lean4",
+        lineNumbers: true,
+        matchBrackets: true
+      });
+    </script>
+
+    <p><strong>MIME types defined:</strong> <code>text/x-lean4</code>, <code>text/x-lean</code>.</p>
+  </article>
